@@ -24,7 +24,7 @@ The CLI installed 2.13 the morning of, not the 2.10 we had verified against. A t
 
 ## Accomplishments
 
-Numbers from docs/FACTS.json (fill after the final run): recall, precision, decoys cleared with one answer, zero planted exceptions cleared by a rule, refusals recorded by role.
+From docs/FACTS.json: recall 1.0 and precision 1.0 on 58 planted exceptions across seven classes over 7944 transactions; 6 of 6 legitimate truck swaps cleared through a backtested rule after exactly one controller answer; zero planted exceptions cleared by a rule; every refusal, including the agent identity trying to approve a payment, is a row in the audit trail with its role.
 
 ## What we learned
 
