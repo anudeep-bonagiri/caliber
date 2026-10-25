@@ -257,6 +257,10 @@ const pay = text(renderToStaticMarkup(<CustomerPage rows={full} now={now} connec
 check('payments: released words and bank labels', pay.includes('Automatically') && pay.includes('By a rule you approved') && pay.includes('By you') && pay.includes('Recorded offline, no bank called') && pay.includes('NESSIE-abc123') && pay.includes('Not sent to the bank yet'));
 check('payments: total from integer cents', pay.includes('$850.00') && pay.includes('3 payments'), pay.slice(0, 300));
 
+const vend = text(renderToStaticMarkup(<CustomerPage rows={full} now={now} connected={true} path="/vendors" />));
+check('vendors: names from rows, FIXTURE chip, business only', vend.includes('Gulf Coast Diesel') && vend.includes('Lone Star Tire') && vend.includes('FIXTURE') && vend.includes('Business only, nothing on people'), vend.slice(0, 300));
+check('vendors: bank change and its hold', vend.includes('Bank details changed on Aug 19') && vend.includes('Invoice INV-1077'), vend.slice(0, 600));
+
 const learned = text(screens[3][1]);
 check('learned: approved rule', learned.includes('When Ramon Ortiz fuels a truck other than the one on the card, pay the charge. Good from Aug 26 to Sep 1.'), learned.slice(0, 300));
 check('learned: approved on', learned.includes('You approved this on Aug 26.'));
@@ -265,6 +269,7 @@ check('learned: used once', learned.includes('Used once on Aug 26.'));
 check('learned: expired', learned.includes('Expired Aug 11.'));
 check('learned: answered, drafting', learned.includes('You answered the question about charge 2100'));
 check('learned: backtest', learned.includes('It would have cleared 3 earlier charges.'));
+check('learned: one time or standing, used or waiting', learned.includes('One time') && learned.includes('Standing') && learned.includes('Waiting for you') && learned.includes('Not used yet'));
 
 for (const [name, html] of screens.slice(1, 2)) console.log(`\n--- ${name} text ---\n${text(html)}\n`);
 if (failures) {

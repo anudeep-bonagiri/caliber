@@ -4,6 +4,7 @@ import { ActivityScreen, Footer, Header, HoldCards, LearnedScreen, PageTitle, To
 import { CaseScreen } from './CaseScreen';
 import { PaymentsScreen } from './PaymentsScreen';
 import { UploadScreen } from './UploadScreen';
+import { VendorsScreen } from './VendorsScreen';
 
 // The customer app: one shell (carrier, navigation, footer) around one page per route (D-7).
 export const NAV: Array<{ to: string; label: string }> = [
@@ -159,7 +160,7 @@ function Page({ route, rows, now, connected }: { route: Route; rows: LedgerRows;
     case 'payments':
       return <PaymentsScreen rows={rows} />;
     case 'vendors':
-      return <NotBuilt title="Vendors" />;
+      return <VendorsScreen rows={rows} />;
     case 'connections':
       return <NotBuilt title="Connections" />;
     default:

@@ -213,7 +213,7 @@ function historyOf(txnRef: string, events: readonly AuditEvent[], rules: LedgerR
     .sort((a, b) => (a.id === b.id ? 0 : a.id < b.id ? -1 : 1));
 }
 
-export function VendorCheckBlock({ check, title = 'Vendor check' }: { check: VendorCheck; title?: string }) {
+export function VendorCheckBlock({ check, title = 'Vendor check', scopeNote = true }: { check: VendorCheck; title?: string; scopeNote?: boolean }) {
   const why = check.trigger === 'bank_change' ? `run because ${check.vendorName ?? 'the vendor'}'s bank details changed` : check.trigger === 'first_invoice' ? `run on ${check.vendorName ?? 'the vendor'}'s first invoice` : '';
   return (
     <section className="cv-vcheck" aria-label={title}>
@@ -245,7 +245,7 @@ export function VendorCheckBlock({ check, title = 'Vendor check' }: { check: Ven
           {check.fixtureNote ? <p className="cv-replay">Fixture note: {check.fixtureNote}</p> : null}
         </>
       )}
-      <p className="cv-vcheck-scope">Business only, nothing on people: only the vendor's business name is sent. No consumer credit, no driver or person data.</p>
+      {scopeNote ? <p className="cv-vcheck-scope">Business only, nothing on people: only the vendor's business name is sent. No consumer credit, no driver or person data.</p> : null}
     </section>
   );
 }
