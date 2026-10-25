@@ -42,6 +42,11 @@ export type Evidence = {
   proposedPartialCents?: string;
   limitReason?: string;
   plazaName?: string;
+  thresholdMiles?: number;
+  allowedUnitCents?: string;
+  thresholdDays?: number;
+  bankChangedDay?: number;
+  minutesApart?: number;
 };
 
 // ---------------------------------------------------------------------------
@@ -270,6 +275,80 @@ export function findingOf(task: AgentTask | undefined): Finding | undefined {
 
 export function isReplay(task: AgentTask | undefined, f: Finding | undefined): boolean {
   return task?.source === 'replayed' || f?.status === 'replayed';
+}
+
+// A fallback result (timeout, no recording, investigator unavailable) is labelled like a replay is: no silent prose.
+export function provenanceLine(task: AgentTask | undefined, f: Finding | undefined): string | null {
+  if (isReplay(task, f)) return 'replay of a recorded investigation';
+  if (f?.status === 'timeout') return 'the investigator timed out; this is a fallback note, not an investigation';
+  if (f?.status === 'no_fixture') return 'no recording exists for this charge; this is a fallback note, not an investigation';
+  if (f?.status === 'deferred') return 'the investigator was unavailable; this charge waits for it';
+  return null;
+}
+
+/** Where an investigation quote came from, in words: "Driver swap log, line 8". */
+export function sourceWord(e: FindingEvidence): string {
+  const src = e.source ?? '';
+  // a tool result's ref is its call parameters; a file's ref is a line number a person can look up
+  const tool = /find_trips_near|contract_rate|contract_clause|receipt_text/.test(src);
+  const base =
+    src.startsWith('receipts/') ? 'Receipt'
+    : src.startsWith('swap_log') ? 'Driver swap log'
+    : src.startsWith('invoices/') ? 'Invoice'
+    : src.startsWith('contracts/') ? 'Contract'
+    : src.startsWith('telematics/') ? 'Truck GPS log'
+    : /find_trips_near/.test(src) ? 'GPS search near the pump'
+    : /contract_rate/.test(src) ? 'Contract rate lookup'
+    : /contract_clause/.test(src) ? 'Contract search'
+    : /receipt_text/.test(src) ? 'Receipt search'
+    : 'Record';
+  return e.ref && !tool ? `${base}, ${e.ref}` : base;
+}
+
+export const RECOMMENDATION_WORD: Record<string, string> = {
+  hold_and_ask: 'Keep it held and ask you.',
+  hold: 'Keep it held.',
+  clear: 'Nothing wrong; it can be paid.',
+};
+
+/** What the matching code compared, in plain words, from match_result.evidence_json only. */
+export function checksFor(code: string, kind: string, ev: Evidence, names: Names): string[] {
+  const out: string[] = [];
+  const truck = typeof ev.truckId === 'number' ? `Truck ${ev.truckId}` : 'the truck';
+  if (kind === 'card') {
+    if (ev.cardId) out.push(`Matched fuel card ${ev.cardId} to ${truck}${ev.driverName ? `, driven by ${ev.driverName}` : ''}.`);
+    const p = ev.nearestPing;
+    if (p && ev.distanceMiles !== undefined) {
+      const at = clockFromMicros(p.atMicros);
+      const limit = ev.thresholdMiles !== undefined ? ` Caliber holds a fill when they are more than ${qty(ev.thresholdMiles)} miles apart.` : '';
+      out.push(`Compared the pump${ev.stationName ? ` at ${ev.stationName}` : ''} with ${truck}'s GPS${at ? ` at ${at}` : ''}: ${qty(ev.distanceMiles)} miles apart.${limit}`);
+    } else if (code === 'location_mismatch') {
+      out.push(ev.reason === 'card not assigned to a truck' ? 'Looked for the truck this card belongs to and found none.' : `Looked for ${truck}'s GPS near the time of the charge and found none.`);
+    }
+    if (ev.gallons !== undefined && ev.tankGal !== undefined) {
+      out.push(`Compared ${qty(ev.gallons)} gallons with ${truck}'s tank of ${qty(ev.tankGal)} gallons${ev.capacityLimitGal !== undefined ? `; the most one fill can take is ${qty(ev.capacityLimitGal)}` : ''}.`);
+    }
+  } else if (kind === 'invoice') {
+    const vendor = ev.vendorName ?? (typeof ev.vendorId === 'number' ? vendorWord(names, ev.vendorId) : 'the vendor');
+    out.push(`Found ${vendor}${ev.poId ? ` and purchase order ${ev.poId}` : ', with no purchase order'}.`);
+    if (ev.contractRateCents && ev.unitCents) {
+      const ref = ev.referenceKind === 'po' ? 'purchase order price' : 'contract rate';
+      const allowed = ev.allowedUnitCents ? ` Caliber pays up to ${money(ev.allowedUnitCents)} without asking.` : '';
+      out.push(`Compared the unit price ${money(ev.unitCents)} with the ${ref} ${money(ev.contractRateCents)}${ev.variancePct !== undefined ? `: ${qty(ev.variancePct)}% higher` : ''}.${allowed}`);
+    }
+    if (ev.duplicateOf) out.push(`Looked for the same amount from the same vendor and found invoice ${ev.duplicateOf}${ev.daysApart !== undefined ? `, ${plural(ev.daysApart, 'day')} earlier` : ''}.`);
+    if (ev.receivedQty !== undefined && ev.poQty !== undefined) out.push(`Compared what was billed with what arrived: ${qty(ev.receivedQty)} of ${qty(ev.poQty)} received.`);
+    if (ev.daysSinceChange !== undefined) {
+      const rule = ev.thresholdDays !== undefined ? ` Caliber holds every invoice that arrives within ${plural(ev.thresholdDays, 'day')} of a change.` : '';
+      out.push(`Checked when ${vendor}'s bank details last changed: ${ev.daysSinceChange === 0 ? 'the same day the invoice arrived' : `${plural(ev.daysSinceChange, 'day')} before the invoice arrived`}.${rule}`);
+    }
+    if (code === 'po_mismatch' && ev.reason) out.push(`The purchase order check failed: ${ev.reason.charAt(0).toLowerCase()}${ev.reason.slice(1)}.`);
+  } else if (kind === 'toll') {
+    if (ev.duplicateOf) out.push(`Same plate${ev.plate ? ` ${ev.plate}` : ''} at ${ev.plazaName ?? 'the same plaza'}${ev.minutesApart !== undefined ? `, ${plural(ev.minutesApart, 'minute')} after` : ' soon after'} toll ${ev.duplicateOf}.`);
+  }
+  if (code === 'limit') out.push(ev.limitReason === 'daily_cap' ? "Every check passed, but paying it would take today's automatic payments over the daily limit." : 'Every check passed, but it is more than Caliber may pay without you.');
+  if (code === 'matched') out.push('Everything matched.');
+  return out;
 }
 
 export function receiptOf(f: Finding | undefined): FindingEvidence | undefined {
@@ -563,7 +642,7 @@ const KIND_OF_ACTION = new Map(ACTIVITY_KINDS.flatMap(k => (k.actions ?? []).map
 export const activityKind = (action: string) => KIND_OF_ACTION.get(action) ?? 'other';
 
 // The charge a line is about, when it is about one: audit rows carry it in ref, or first in detail for investigations.
-function lineRef(e: AuditEvent): string | undefined {
+export function lineRef(e: AuditEvent): string | undefined {
   if (e.action === 'record_investigation') return investigationOf(e).txnRef;
   if (e.action === 'claim_task') return e.detail.split(' ')[0] || undefined;
   if (['auto_pay', 'hold', 'hold_recoded', 'auto_reject', 'answer_question', 'cleared_by_rule', 'approve_payment', 'reject_payment', 'settle', 'refused', 'rematch', 'inject'].includes(e.action)) return e.ref;

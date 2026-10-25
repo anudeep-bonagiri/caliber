@@ -130,7 +130,21 @@ const events: AuditEvent[] = ACTIONS.map(([action, ref, detail, role], i) => ({
   id: BigInt(i + 1), at: ts(i), day: 41, actor: role === 'seed' ? MOD : ME, actorRole: role, action, ref, detail,
 }));
 
-const full: LedgerRows = { today: 41, date: '2026-08-26', holds, tasks: [task2231], rules, events, matches, payments, ingests };
+const vendorTask: AgentTask = {
+  id: 28n, txnRef: 'INV-1077', kind: 'vendor_check', status: 'investigated', version: 2, claimedBy: undefined, claimedAt: undefined,
+  briefJson: JSON.stringify({ txnRef: 'INV-1077', trigger: 'bank_change', day: 39, vendor: { id: 3, name: 'Gulf Coast Diesel', bankChangedDay: 36 } }), stepsJson: '[]',
+  findingJson: JSON.stringify({
+    finding: 'Hand-authored fixture (CRS sandbox pending), not sandbox data.',
+    evidence: [
+      { source: 'fixture:hand-authored (CRS sandbox pending)', ref: 'business credit', quote: 'business on file: GULF COAST DIESEL, risk class LOW, score 71, 12 years on file' },
+      { source: 'fixture:hand-authored (CRS sandbox pending)', ref: 'public records', quote: 'no liens, 1 judgment, no bankruptcies on file' },
+      { source: 'fixture:hand-authored (CRS sandbox pending)', ref: 'OFAC screen', quote: 'OFAC no match for GULF COAST DIESEL' },
+    ],
+    recommendation: 'escalate', reasons: ['a judgment'], confidence: 0.8, status: 'fixture', fixtureNote: 'hand-authored in the shape of a sandbox response; CRS sandbox pending', model: 'hand-authored fixture',
+  }),
+  source: 'replayed', createdDay: 39, createdAt: ts(39), updatedAt: ts(39),
+};
+const full: LedgerRows = { today: 41, date: '2026-08-26', holds, tasks: [task2231, vendorTask], rules, events, matches, payments, ingests };
 const quiet: LedgerRows = { ...full, holds: holds.filter(h => h.status !== 'awaiting_controller'), rules: [], events: [] };
 
 function text(html: string): string {
@@ -229,6 +243,15 @@ const card = 'transaction_id,posting_date,transaction_time_utc,card_number,drive
 const pv = previewOf(card);
 check('preview: fuel card', pv.ok && pv.layout === 'card' && pv.rows === 2 && pv.totalCents === 13700n && pv.firstDate === '2026-08-26' && pv.lastDate === '2026-08-27' && pv.ids.join() === '3374,3375', JSON.stringify(pv, (_k, v) => (typeof v === 'bigint' ? String(v) : v)));
 check('preview: wrong header', !previewOf('a,b,c\n1,2,3\n').ok);
+
+const case2231 = text(renderToStaticMarkup(<CustomerPage rows={full} now={now} connected={true} path="/holds/2231" />));
+check('case: sentence, question, receipt, provenance', case2231.includes('97.3 miles away') && case2231.includes(Q2231) && case2231.includes('FLEET CARD ****1017') && case2231.includes('replay of a recorded investigation'));
+check('case: checked in words', case2231.includes('Compared the pump at Love\'s 412, Schulenburg TX with Truck 17\'s GPS at 8:00 AM: 97.3 miles apart. Caliber holds a fill when they are more than 25 miles apart.'), case2231.slice(0, 600));
+check('case: found, with sources in words', case2231.includes('Driver swap log, line 8') && case2231.includes('unit 17 in shop'));
+check('case: history in sentences', case2231.includes('You answered the question about charge 2231.'));
+check('case: copy command', case2231.includes('answer 2231'));
+const case1077 = text(renderToStaticMarkup(<CustomerPage rows={full} now={now} connected={true} path="/holds/INV-1077" />));
+check('case: vendor check with FIXTURE chip', case1077.includes('Vendor check') && case1077.includes('FIXTURE') && case1077.includes('Business only, nothing on people'), case1077.slice(0, 400));
 
 const learned = text(screens[3][1]);
 check('learned: approved rule', learned.includes('When Ramon Ortiz fuels a truck other than the one on the card, pay the charge. Good from Aug 26 to Sep 1.'), learned.slice(0, 300));

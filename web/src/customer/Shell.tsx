@@ -1,6 +1,7 @@
 import { CARRIER_NAME } from './carrier';
 import { Link } from './router';
 import { ActivityScreen, Footer, Header, HoldCards, LearnedScreen, PageTitle, TodayTiles, type LedgerRows } from './Screens';
+import { CaseScreen } from './CaseScreen';
 import { UploadScreen } from './UploadScreen';
 
 // The customer app: one shell (carrier, navigation, footer) around one page per route (D-7).
@@ -153,7 +154,7 @@ function Page({ route, rows, now, connected }: { route: Route; rows: LedgerRows;
     case 'upload':
       return <UploadScreen rows={rows} />;
     case 'case':
-      return <NotBuilt title={`Charge ${route.txnRef}`} />;
+      return <CaseScreen txnRef={route.txnRef} rows={rows} />;
     case 'payments':
       return <NotBuilt title="Paid for you" />;
     case 'vendors':
