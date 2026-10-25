@@ -63,8 +63,33 @@ function useItems(): Item[] {
   );
 }
 
+// A sample is listed only when its file is really there: a missing path gets the app's own page back (text/html).
+function useAvailableSamples(): typeof SAMPLES | undefined {
+  const [found, setFound] = useState<typeof SAMPLES | undefined>(undefined);
+  useEffect(() => {
+    let stop = false;
+    void Promise.all(
+      SAMPLES.map(async s => {
+        try {
+          const r = await fetch(`/samples/${s.file}`, { method: 'HEAD', cache: 'no-store' });
+          return r.ok && /csv|text\/plain|octet-stream/.test(r.headers.get('content-type') ?? '') ? s : null;
+        } catch {
+          return null;
+        }
+      }),
+    ).then(list => {
+      if (!stop) setFound(list.filter((s): s is (typeof SAMPLES)[number] => s !== null));
+    });
+    return () => {
+      stop = true;
+    };
+  }, []);
+  return found;
+}
+
 export function UploadScreen({ rows }: { rows: LedgerRows }) {
   const items = useItems();
+  const samples = useAvailableSamples();
   const [service, setService] = useState<Service>('checking');
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -161,8 +186,11 @@ export function UploadScreen({ rows }: { rows: LedgerRows }) {
         </div>
         <aside className="cv-upload-side">
           <h2 className="cv-h2">Try a sample</h2>
+          {samples !== undefined && samples.length === 0 ? (
+            <p className="cv-note">No sample statements are on this computer yet. They go in web/public/samples/.</p>
+          ) : null}
           <ul className="cv-samples">
-            {SAMPLES.map(s => (
+            {(samples ?? []).map(s => (
               <li key={s.file}>
                 <a href={`/samples/${s.file}`} download className="cv-sample-name">
                   {s.title}
@@ -171,7 +199,7 @@ export function UploadScreen({ rows }: { rows: LedgerRows }) {
               </li>
             ))}
           </ul>
-          <p className="cv-note">Download one, then drop it on the left. Sending the same file twice is safe: rows already on file are skipped.</p>
+          {samples?.length ? <p className="cv-note">Download one, then drop it on the left. Sending the same file twice is safe: rows already on file are skipped.</p> : null}
         </aside>
       </div>
     </>
