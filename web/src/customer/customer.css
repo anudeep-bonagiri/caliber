@@ -165,6 +165,60 @@ html.cv-root body {
 .cv-filter-n { font-size: 12px; opacity: 0.8; }
 .cv-more { display: inline-block; margin-top: 12px; background: none; border: 0; padding: 8px 0; font: inherit; font-size: 15px; color: var(--secondary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
+/* send statements */
+.cv-upload { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
+@media (min-width: 1100px) { .cv-upload { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 48px; } }
+.cv-drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center;
+  min-height: 220px; padding: 32px 24px; border: 1.5px dashed var(--secondary); border-radius: 12px; background: var(--card);
+}
+.cv-drop-over { border-color: var(--ink); background: #fff; }
+.cv-drop-text { font-size: 22px; font-weight: 600; }
+.cv-drop-sub { font-size: 15px; color: var(--secondary); max-width: 32em; }
+.cv-button {
+  margin-top: 10px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px;
+  border: 1px solid var(--ink); background: var(--paper); color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.cv-button:hover { background: #fff; }
+.cv-answer:disabled { opacity: 0.45; cursor: not-allowed; }
+.cv-send { border: 0; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.cv-files { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+.cv-file { background: var(--card); border: 1px solid var(--hairline); border-radius: 12px; padding: 20px 22px; min-width: 0; }
+.cv-file-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.cv-file-name { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.cv-file-when { font-size: 14px; color: var(--secondary); }
+.cv-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 14px 0 0; }
+@media (min-width: 700px) { .cv-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cv-facts dt { font-size: 13px; color: var(--secondary); }
+.cv-facts dd { margin: 2px 0 0; font-size: 17px; font-weight: 500; }
+.cv-facts-live { padding-top: 14px; border-top: 1px solid var(--hairline); }
+.cv-file-problem, .cv-file-problems { margin-top: 12px; font-size: 15px; color: var(--secondary); }
+.cv-file-problems { padding-left: 1.1em !important; list-style: disc !important; }
+.cv-file-refused { margin-top: 14px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--ink); background: #fff; font-size: 15px; }
+.cv-file-wait { margin-top: 14px; font-size: 15px; color: var(--secondary); }
+.cv-progress { margin-top: 16px; }
+.cv-progress-line { margin-top: 14px; font-size: 16px; }
+.cv-held { display: flex; flex-direction: column; margin-top: 12px; border-top: 1px solid var(--hairline); }
+.cv-held-link {
+  display: grid; grid-template-columns: 9em minmax(0, 1fr) auto; gap: 2px 14px; align-items: baseline; padding: 10px 0;
+  border-bottom: 1px solid var(--hairline); text-decoration: none; font-size: 15px;
+}
+.cv-held-link:hover .cv-held-ref { text-decoration: underline; text-underline-offset: 3px; }
+.cv-held-ref { font-weight: 600; }
+.cv-held-status { grid-column: 2; font-size: 13px; color: var(--secondary); }
+.cv-held-amt { grid-column: 3; grid-row: 1; }
+.cv-note { margin-top: 14px; font-size: 14px; color: var(--secondary); }
+.cv-samples { display: flex; flex-direction: column; }
+.cv-samples li { padding: 12px 0; border-top: 1px solid var(--hairline); }
+.cv-samples li:first-child { border-top: 0; padding-top: 0; }
+.cv-sample-name { font-size: 16px; font-weight: 600; text-underline-offset: 3px; }
+.cv-sample-line { margin-top: 2px; font-size: 14px; color: var(--secondary); line-height: 1.45; }
+.cv-notice { margin-bottom: 28px; padding: 18px 20px; border: 1px solid var(--ink); border-radius: 10px; background: var(--card); font-size: 15px; }
+.cv-notice p + p, .cv-notice pre + p { margin-top: 8px; }
+.cv-notice-head { font-weight: 600; font-size: 16px; }
+.cv-cmd, .cv-notice code { font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13.5px; }
+.cv-cmd { margin-top: 8px; padding: 8px 12px; border-radius: 6px; background: var(--paper); border: 1px solid var(--hairline); overflow-x: auto; }
+
 /* footer */
 .cv-footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--hairline); font-size: 15px; color: var(--secondary); }
 

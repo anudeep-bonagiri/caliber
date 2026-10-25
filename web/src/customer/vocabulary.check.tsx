@@ -7,6 +7,7 @@ import { Identity, Timestamp } from 'spacetimedb';
 import type { AgentTask, AuditEvent, Hold, IngestLog, MatchResult, Payment, Rule } from '../../../module_bindings/types';
 import { ActivityScreen, Footer, Header, LearnedScreen, TodayScreen, type LedgerRows } from './Screens';
 import { CustomerPage, NAV } from './Shell';
+import { centsOf, dollars, previewOf } from './statement';
 import { activityLines, activitySentence, forbiddenIn, holdSentence, lookupsFrom, namesFrom, evidenceOf } from './model';
 
 const ts = (n: number) => new Timestamp(BigInt(1_792_900_000_000_000 + n * 1_000_000));
@@ -216,6 +217,18 @@ const mixed = activityLines(many, lookupsFrom([], manyPay, [], []));
 check('feed: mixed settlement counts', mixed.length === 1 && mixed[0].text === 'Paid 5 charges automatically ($50.00); 3 paid through the bank, 2 recorded offline, no bank called.' && mixed[0].id === 904n, mixed.map(l => `${l.id}:${l.text}`).join(' | '));
 const two = activityLines(run.slice(0, 2), lk);
 check('feed: run of 2 stays as lines', two.length === 2 && two[0].text === 'Caliber looked into invoice INV-1051 and found nothing wrong.', two.map(l => l.text).join(' | '));
+
+// Statement preview: exact cents by string arithmetic, quoted commas, layout by header.
+check('cents: 412.00', centsOf('412.00') === 41200n);
+check('cents: 5.50', centsOf('5.50') === 550n);
+check('cents: rejects 5.5 and 1e3', centsOf('5.5') === null && centsOf('1e3') === null);
+check('dollars: grouping and cents', dollars(123456789n) === '$1,234,567.89' && dollars(5n) === '$0.05' && dollars(0n) === '$0.00');
+const card = 'transaction_id,posting_date,transaction_time_utc,card_number,driver_id,merchant_name,site_name,site_lat,site_lon,gallons,total_amount\r\n'
+  + '3374,2026-08-26,2026-08-26T11:07:07Z,FC-1034,15,FLYING J #731,"Flying J 731, San Antonio TX",29.433,-98.408,37.5,136.91\r\n'
+  + '3375,2026-08-27,2026-08-27T11:35:02Z,FC-1020,29,TA DALLAS SOUTH,"TA Dallas South, Dallas TX",32.718,-96.792,28.5,0.09\r\n';
+const pv = previewOf(card);
+check('preview: fuel card', pv.ok && pv.layout === 'card' && pv.rows === 2 && pv.totalCents === 13700n && pv.firstDate === '2026-08-26' && pv.lastDate === '2026-08-27' && pv.ids.join() === '3374,3375', JSON.stringify(pv, (_k, v) => (typeof v === 'bigint' ? String(v) : v)));
+check('preview: wrong header', !previewOf('a,b,c\n1,2,3\n').ok);
 
 const learned = text(screens[3][1]);
 check('learned: approved rule', learned.includes('When Ramon Ortiz fuels a truck other than the one on the card, pay the charge. Good from Aug 26 to Sep 1.'), learned.slice(0, 300));

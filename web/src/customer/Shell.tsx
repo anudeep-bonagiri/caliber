@@ -1,7 +1,7 @@
-import { type ReactNode } from 'react';
 import { CARRIER_NAME } from './carrier';
 import { Link } from './router';
-import { ActivityScreen, Footer, Header, HoldCards, LearnedScreen, TodayTiles, type LedgerRows } from './Screens';
+import { ActivityScreen, Footer, Header, HoldCards, LearnedScreen, PageTitle, TodayTiles, type LedgerRows } from './Screens';
+import { UploadScreen } from './UploadScreen';
 
 // The customer app: one shell (carrier, navigation, footer) around one page per route (D-7).
 export const NAV: Array<{ to: string; label: string }> = [
@@ -92,15 +92,6 @@ function Nav({ route, waiting }: { route: Route; waiting: number }) {
   );
 }
 
-export function PageTitle({ title, sub }: { title: string; sub?: ReactNode }) {
-  return (
-    <header className="cv-pagehead">
-      <h1 className="cv-page-h1">{title}</h1>
-      {sub ? <p className="cv-sub">{sub}</p> : null}
-    </header>
-  );
-}
-
 function TodayPage({ rows, now, connected }: { rows: LedgerRows; now: Date; connected: boolean | undefined }) {
   return (
     <>
@@ -160,7 +151,7 @@ function Page({ route, rows, now, connected }: { route: Route; rows: LedgerRows;
         </>
       );
     case 'upload':
-      return <NotBuilt title="Send statements" />;
+      return <UploadScreen rows={rows} />;
     case 'case':
       return <NotBuilt title={`Charge ${route.txnRef}`} />;
     case 'payments':

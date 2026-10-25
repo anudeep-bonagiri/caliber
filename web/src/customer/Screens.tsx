@@ -336,3 +336,12 @@ function FeedLink({ line, isCase, children }: { line: ActivityLine; isCase: bool
     </a>
   );
 }
+
+export function PageTitle({ title, sub }: { title: string; sub?: ReactNode }) {
+  return (
+    <header className="cv-pagehead">
+      <h1 className="cv-page-h1">{title}</h1>
+      {sub ? <p className="cv-sub">{sub}</p> : null}
+    </header>
+  );
+}

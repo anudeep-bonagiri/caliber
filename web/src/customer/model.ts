@@ -399,6 +399,22 @@ const HOLD_WHY: Record<string, string> = {
 };
 const holdWhy = (code: string) => HOLD_WHY[code] ?? 'needs a closer look';
 
+/** One line for a held charge in a list: why it is held, in words. */
+export function holdSentenceShort(h: Hold): string {
+  const why = holdWhy(h.code);
+  return `${why.charAt(0).toUpperCase()}${why.slice(1)}.`;
+}
+
+const HOLD_STATUS: Record<string, string> = {
+  open: 'Caliber is looking into it',
+  awaiting_controller: 'Waiting for you',
+  answered: 'You answered',
+  released: 'Paid after you approved it',
+  rejected: 'You turned it down',
+  cleared_by_rule: 'Paid under a rule you approved',
+};
+export const holdStatusWord = (status: string) => HOLD_STATUS[status] ?? 'Held';
+
 const FILE_KIND: Record<string, [string, string]> = {
   card: ['fuel-card', 'charge'],
   toll: ['toll', 'toll'],
