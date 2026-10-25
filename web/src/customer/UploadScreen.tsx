@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent } from 'react';
 import { PageTitle, Prose, type LedgerRows } from './Screens';
 import { Link, caseHref } from './router';
 import { SAMPLES } from './samples';
@@ -24,10 +24,47 @@ async function checkService(): Promise<boolean> {
   }
 }
 
+// The files on this page outlive the page: opening a case and coming back keeps them, and sent files are kept in
+// sessionStorage (without their text) so a reload still follows them through the ledger.
+const SESSION_KEY = 'caliber.sentStatements';
 let seq = 0;
+let store: Item[] = loadSent();
+const subs = new Set<() => void>();
+
+function loadSent(): Item[] {
+  try {
+    const raw = typeof window === 'undefined' ? null : window.sessionStorage.getItem(SESSION_KEY);
+    const list = raw ? (JSON.parse(raw) as Item[]) : [];
+    return list.map(it => ({ ...it, key: `f${++seq}`, preview: it.preview.ok ? { ...it.preview, totalCents: BigInt(it.preview.totalCents as unknown as string) } : it.preview }));
+  } catch {
+    return [];
+  }
+}
+
+function setItems(fn: (cur: Item[]) => Item[]) {
+  store = fn(store);
+  try {
+    const sent = store.filter(it => it.state === 'sent').map(it => ({ ...it, text: '' }));
+    window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(sent, (_k, v) => (typeof v === 'bigint' ? String(v) : v)));
+  } catch {
+    // storage blocked: the files still stay for this visit
+  }
+  subs.forEach(f => f());
+}
+
+function useItems(): Item[] {
+  return useSyncExternalStore(
+    cb => {
+      subs.add(cb);
+      return () => subs.delete(cb);
+    },
+    () => store,
+    () => store,
+  );
+}
 
 export function UploadScreen({ rows }: { rows: LedgerRows }) {
-  const [items, setItems] = useState<Item[]>([]);
+  const items = useItems();
   const [service, setService] = useState<Service>('checking');
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
