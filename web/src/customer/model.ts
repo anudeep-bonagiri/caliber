@@ -127,6 +127,29 @@ export function namesFrom(matches: readonly MatchResult[]): Names {
 export const driverWord = (names: Names, id: number) => names.drivers.get(id) ?? `driver ${id}`;
 export const vendorWord = (names: Names, id: number) => names.vendors.get(id) ?? `vendor ${id}`;
 
+/** Who or what a payment was for, from its match row: "Fuel for Truck 26 at Pilot 283, Waxahachie TX". */
+export function paidForWord(m: MatchResult | undefined, names: Names): string {
+  if (!m) return '';
+  const ev = evidenceOf(m);
+  const truck = typeof ev.truckId === 'number' ? `Truck ${ev.truckId}` : '';
+  if (m.kind === 'card') return `Fuel${truck ? ` for ${truck}` : ''}${ev.stationName ? ` at ${ev.stationName}` : ''}`;
+  if (m.kind === 'toll') return `Toll${ev.plazaName ? ` at ${ev.plazaName}` : ''}${truck ? `, ${truck}` : ''}`;
+  if (m.kind === 'invoice') {
+    const vendor = ev.vendorName ?? (typeof ev.vendorId === 'number' ? vendorWord(names, ev.vendorId) : 'A vendor');
+    const what = ev.qty !== undefined && ev.item ? `, ${qty(ev.qty)} x ${ev.item.replace(/_/g, ' ')}` : '';
+    return `${vendor}${what}`;
+  }
+  return '';
+}
+
+export const RELEASED_WORD: Record<string, string> = { kernel: 'Automatically', rule: 'By a rule you approved', controller: 'By you' };
+
+/** The bank side of a payment: the transfer id, or the honest label when no bank was called. */
+export function bankWord(bankTxnId: string | undefined): string {
+  if (bankTxnId === undefined) return 'Not sent to the bank yet';
+  return bankTxnId.startsWith('offline-') ? 'Recorded offline, no bank called' : bankTxnId;
+}
+
 // ---------------------------------------------------------------------------
 // tiles
 // ---------------------------------------------------------------------------

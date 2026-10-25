@@ -253,6 +253,10 @@ check('case: copy command', case2231.includes('answer 2231'));
 const case1077 = text(renderToStaticMarkup(<CustomerPage rows={full} now={now} connected={true} path="/holds/INV-1077" />));
 check('case: vendor check with FIXTURE chip', case1077.includes('Vendor check') && case1077.includes('FIXTURE') && case1077.includes('Business only, nothing on people'), case1077.slice(0, 400));
 
+const pay = text(renderToStaticMarkup(<CustomerPage rows={full} now={now} connected={true} path="/payments" />));
+check('payments: released words and bank labels', pay.includes('Automatically') && pay.includes('By a rule you approved') && pay.includes('By you') && pay.includes('Recorded offline, no bank called') && pay.includes('NESSIE-abc123') && pay.includes('Not sent to the bank yet'));
+check('payments: total from integer cents', pay.includes('$850.00') && pay.includes('3 payments'), pay.slice(0, 300));
+
 const learned = text(screens[3][1]);
 check('learned: approved rule', learned.includes('When Ramon Ortiz fuels a truck other than the one on the card, pay the charge. Good from Aug 26 to Sep 1.'), learned.slice(0, 300));
 check('learned: approved on', learned.includes('You approved this on Aug 26.'));
