@@ -311,7 +311,7 @@ export function backtestSentence(r: Rule): string | undefined {
 }
 
 export type LearnedItem =
-  | { kind: 'rule'; rule: Rule; state: 'active' | 'candidate' | 'past'; sentence: string; lead?: string; note?: string; backtest?: string; command?: string }
+  | { kind: 'rule'; rule: Rule; state: 'active' | 'candidate' | 'past'; sentence: string; lead?: string; note?: string; backtest?: string; command?: string; uses: string; used: string }
   | { kind: 'answered'; hold: Hold; sentence: string };
 
 const CONSUMED = 'one_time rule consumed by';
@@ -326,23 +326,34 @@ function eventDay(events: readonly AuditEvent[], action: string, ref: string, de
   return best?.day;
 }
 
-export function learnedFrom(rules: readonly Rule[], holds: readonly Hold[], events: readonly AuditEvent[], names: Names): LearnedItem[] {
+// The charges a rule paid: holds it cleared plus charges it cleared as they were matched, by txn_ref.
+export function chargesClearedBy(r: Rule, holds: readonly Hold[], matches: readonly MatchResult[]): Set<string> {
+  const refs = new Set<string>();
+  for (const h of holds) if (h.ruleId === r.id && h.status === 'cleared_by_rule') refs.add(h.txnRef);
+  for (const m of matches) if (m.ruleId === r.id) refs.add(m.txnRef);
+  return refs;
+}
+
+export function learnedFrom(rules: readonly Rule[], holds: readonly Hold[], events: readonly AuditEvent[], names: Names, matches: readonly MatchResult[] = []): LearnedItem[] {
   const items: LearnedItem[] = [];
   const order = { candidate: 0, active: 1, past: 2 } as const;
   const sorted = [...rules].sort((a, b) => Number(b.id - a.id));
   for (const r of sorted) {
     const sentence = ruleSentence(r, names);
     const backtest = backtestSentence(r);
+    const uses = r.uses === 'one_time' ? 'One time' : 'Standing';
+    const n = chargesClearedBy(r, holds, matches).size;
+    const used = r.status === 'candidate' ? 'Waiting for you' : n > 0 ? `Used on ${plural(n, 'charge')}` : r.status === 'approved' ? 'Not used yet' : 'Never used';
     const answered = eventDay(events, 'answer_question', r.sourceTxnRef);
     if (r.status === 'candidate') {
       items.push({
-        kind: 'rule', rule: r, state: 'candidate', sentence, backtest,
+        kind: 'rule', rule: r, state: 'candidate', sentence, backtest, uses, used,
         lead: `Proposed from your answer${answered !== undefined ? ` on ${dayDate(answered)}` : ''}:`,
         note: 'Approve it in ASI:One:', command: `approve rule ${r.id}`,
       });
     } else if (r.status === 'approved') {
       const d = eventDay(events, 'approve_rule', String(r.id));
-      items.push({ kind: 'rule', rule: r, state: 'active', sentence, backtest, note: r.approvedBy ? `You approved this${d !== undefined ? ` on ${dayDate(d)}` : ''}.` : undefined });
+      items.push({ kind: 'rule', rule: r, state: 'active', sentence, backtest, uses, used, note: r.approvedBy ? `You approved this${d !== undefined ? ` on ${dayDate(d)}` : ''}.` : undefined });
     } else {
       let note: string;
       if (r.status === 'expired' && r.reason.startsWith(CONSUMED)) {
@@ -358,7 +369,7 @@ export function learnedFrom(rules: readonly Rule[], holds: readonly Hold[], even
       } else {
         note = 'No longer in use.';
       }
-      items.push({ kind: 'rule', rule: r, state: 'past', sentence, backtest, note });
+      items.push({ kind: 'rule', rule: r, state: 'past', sentence, backtest, uses, used, note });
     }
   }
   items.sort((a, b) => (a.kind === 'rule' && b.kind === 'rule' ? order[a.state] - order[b.state] : 0));
@@ -520,7 +531,28 @@ function refWord(ref: string, lk: Lookups): string {
   return kind === 'invoice' ? `invoice ${ref}` : kind === 'toll' ? `toll ${ref}` : `charge ${ref}`;
 }
 
-export type ActivityLine = { id: bigint; day: number; text: string };
+// action and ref let a screen filter the feed by kind and link a line to its case page.
+export type ActivityLine = { id: bigint; day: number; text: string; action: string; ref?: string };
+
+export const ACTIVITY_KINDS: Array<{ key: string; label: string; actions?: string[] }> = [
+  { key: 'all', label: 'Everything' },
+  { key: 'payments', label: 'Payments', actions: ['auto_pay', 'cleared_by_rule', 'approve_payment', 'reject_payment', 'settle'] },
+  { key: 'holds', label: 'Holds and questions', actions: ['hold', 'hold_recoded', 'auto_reject', 'record_investigation', 'answer_question', 'rematch', 'inject'] },
+  { key: 'rules', label: 'Rules', actions: ['create_rule', 'approve_rule', 'reject_rule'] },
+  { key: 'statements', label: 'Statements', actions: ['ingest'] },
+  { key: 'refused', label: 'Refused', actions: ['refused', 'seat_refused'] },
+  { key: 'other', label: 'Setup and clock' },
+];
+const KIND_OF_ACTION = new Map(ACTIVITY_KINDS.flatMap(k => (k.actions ?? []).map(a => [a, k.key] as const)));
+export const activityKind = (action: string) => KIND_OF_ACTION.get(action) ?? 'other';
+
+// The charge a line is about, when it is about one: audit rows carry it in ref, or first in detail for investigations.
+function lineRef(e: AuditEvent): string | undefined {
+  if (e.action === 'record_investigation') return investigationOf(e).txnRef;
+  if (e.action === 'claim_task') return e.detail.split(' ')[0] || undefined;
+  if (['auto_pay', 'hold', 'hold_recoded', 'auto_reject', 'answer_question', 'cleared_by_rule', 'approve_payment', 'reject_payment', 'settle', 'refused', 'rematch', 'inject'].includes(e.action)) return e.ref;
+  return undefined;
+}
 
 const COLLAPSE_AT = 3;
 
@@ -553,7 +585,7 @@ export function activityLines(events: readonly AuditEvent[], lk: Lookups): Activ
     const d = groupOf(e);
     if (d !== undefined) {
       const g = groups.get(d);
-      if (g && g.newest === e.id && g.refs.size > 0) out.push({ id: e.id, day: d, text: autoPaySummary(g.refs, lk) });
+      if (g && g.newest === e.id && g.refs.size > 0) out.push({ id: e.id, day: d, text: autoPaySummary(g.refs, lk), action: 'auto_pay' });
       i++;
       continue;
     }
@@ -567,16 +599,16 @@ export function activityLines(events: readonly AuditEvent[], lk: Lookups): Activ
       const unit = kinds.size === 1 && kinds.has('invoice') ? 'invoice' : kinds.size === 1 && kinds.has('toll') ? 'toll' : 'charge';
       const asks = run.filter(r => NEEDS_YOU.has(investigationOf(r).recommendation)).length;
       const asked = asks === 0 ? 'none needed to ask you anything' : `${asks} asked you a question`;
-      out.push({ id: e.id, day: e.day, text: `Caliber looked into ${plural(run.length, unit)}; ${asked}.` });
+      out.push({ id: e.id, day: e.day, text: `Caliber looked into ${plural(run.length, unit)}; ${asked}.`, action: 'record_investigation' });
       // payment rows interleaved with the run are still emitted at their group's newest row
       for (const r of feed.slice(i, j + 1)) {
         const gd = groupOf(r);
         const g = gd === undefined ? undefined : groups.get(gd);
-        if (gd !== undefined && g && g.newest === r.id && g.refs.size > 0) out.push({ id: r.id, day: gd, text: autoPaySummary(g.refs, lk) });
+        if (gd !== undefined && g && g.newest === r.id && g.refs.size > 0) out.push({ id: r.id, day: gd, text: autoPaySummary(g.refs, lk), action: 'auto_pay' });
       }
       i = j + 1;
     } else {
-      out.push({ id: e.id, day: e.day, text: activitySentence(e, lk) });
+      out.push({ id: e.id, day: e.day, text: activitySentence(e, lk), action: e.action, ref: lineRef(e) });
       i++;
     }
   }

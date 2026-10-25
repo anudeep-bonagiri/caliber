@@ -5,7 +5,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Identity, Timestamp } from 'spacetimedb';
 import type { AgentTask, AuditEvent, Hold, IngestLog, MatchResult, Payment, Rule } from '../../../module_bindings/types';
-import { ActivityScreen, CustomerPage, Footer, Header, LearnedScreen, TodayScreen, type LedgerRows } from './Screens';
+import { ActivityScreen, Footer, Header, LearnedScreen, TodayScreen, type LedgerRows } from './Screens';
+import { CustomerPage, NAV } from './Shell';
 import { activityLines, activitySentence, forbiddenIn, holdSentence, lookupsFrom, namesFrom, evidenceOf } from './model';
 
 const ts = (n: number) => new Timestamp(BigInt(1_792_900_000_000_000 + n * 1_000_000));
@@ -151,6 +152,11 @@ const screens: Array<[string, string]> = [
   ['Activity (every action)', renderToStaticMarkup(<ActivityScreen rows={{ ...full, events: [...events, ...events.map(e => ({ ...e, id: e.id + 1000n }))] }} />)],
   ['Footer', renderToStaticMarkup(<Footer />)],
   ['Whole page', renderToStaticMarkup(<CustomerPage rows={full} now={now} connected={false} />)],
+  // every route of the app, full and quiet, so a new screen cannot ship a machine-room word
+  ...[...NAV.map(n => n.to), '/holds/2231', '/holds/INV-1077', '/holds/INV-1040', '/holds/2240', '/holds/3001', '/holds/nope', '/nowhere'].flatMap(path => [
+    [`route ${path}`, renderToStaticMarkup(<CustomerPage rows={full} now={now} connected={true} path={path} />)] as [string, string],
+    [`route ${path} (quiet)`, renderToStaticMarkup(<CustomerPage rows={quiet} now={now} connected={true} path={path} />)] as [string, string],
+  ]),
 ];
 for (const [name, html] of screens) {
   const hits = forbiddenIn(text(html));
