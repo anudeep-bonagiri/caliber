@@ -9,3 +9,6 @@ export const CARRIER_TIME_ZONE = 'America/Chicago';
 
 // Brass marks what needs the controller: the Needs you tile and the question text, nothing else (Task 29).
 export const BRASS = '#9C7A17';
+
+// The read-only investigator on ASI:One (README "Agent addresses"): answers "why <id>" and "status", cannot pay.
+export const INVESTIGATOR_AGENT_URL = 'https://asi1.ai/ai/agent1qvwvlc0vz2amjh4q4yf0p2fglqrzw2rmfm6afrsq82e8lq5df7yyxnrxaqh';

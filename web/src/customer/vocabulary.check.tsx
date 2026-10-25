@@ -261,6 +261,10 @@ const vend = text(renderToStaticMarkup(<CustomerPage rows={full} now={now} conne
 check('vendors: names from rows, FIXTURE chip, business only', vend.includes('Gulf Coast Diesel') && vend.includes('Lone Star Tire') && vend.includes('FIXTURE') && vend.includes('Business only, nothing on people'), vend.slice(0, 300));
 check('vendors: bank change and its hold', vend.includes('Bank details changed on Aug 19') && vend.includes('Invoice INV-1077'), vend.slice(0, 600));
 
+const conn = text(renderToStaticMarkup(<CustomerPage rows={full} now={new Date(Number(ingests[0].at.microsSinceUnixEpoch / 1000n))} connected={true} path="/connections" />));
+check('connections: plain statements', conn.includes('API connections (fuel card, tolls, telematics, accounting): not built.') && conn.includes('Discord and Slack: outbound only, cannot approve.') && conn.includes('@caliber-controller') && conn.includes('@caliber-investigator'));
+check('connections: statements received today from ingest_log', conn.includes('wex_2026-08-26.csv') && conn.includes('Fuel card statement'), conn.slice(0, 500));
+
 const learned = text(screens[3][1]);
 check('learned: approved rule', learned.includes('When Ramon Ortiz fuels a truck other than the one on the card, pay the charge. Good from Aug 26 to Sep 1.'), learned.slice(0, 300));
 check('learned: approved on', learned.includes('You approved this on Aug 26.'));

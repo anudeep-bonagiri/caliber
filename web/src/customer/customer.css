@@ -266,6 +266,7 @@ html.cv-root body {
 .cv-table tbody tr:first-child td { border-top: 0; }
 .cv-num { text-align: right !important; white-space: nowrap; }
 .cv-nowrap { white-space: nowrap; }
+.cv-filecell { overflow-wrap: anywhere; min-width: 12em; }
 .cv-quietcell { color: var(--secondary); }
 .cv-bankid { font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: var(--secondary); overflow-wrap: anywhere; }
 
@@ -278,6 +279,17 @@ html.cv-root body {
 .cv-vendor-bank { margin-top: 8px; font-size: 16px; }
 .cv-vendor .cv-vcheck { margin-top: 18px; background: var(--paper); }
 .cv-vendor-scope { margin: -8px 0 24px; max-width: 56em; }
+
+/* connections */
+.cv-conn-sec { margin-bottom: 44px; }
+.cv-conn-lead { margin-bottom: 16px; font-size: 16px; max-width: 48em; }
+.cv-conn-plain { font-size: 18px; font-weight: 600; }
+.cv-seats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 900px) { .cv-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cv-seats li { background: var(--card); border: 1px solid var(--hairline); border-radius: 12px; padding: 20px 22px; font-size: 15.5px; }
+.cv-seat-name { font-size: 17px; font-weight: 650; margin-bottom: 6px; }
+.cv-answer-quiet { background: var(--paper); color: var(--ink) !important; border: 1px solid var(--ink); }
+.cv-answer-quiet:hover { background: #fff; }
 
 /* footer */
 .cv-footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--hairline); font-size: 15px; color: var(--secondary); }

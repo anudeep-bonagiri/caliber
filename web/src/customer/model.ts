@@ -597,7 +597,8 @@ export function activitySentence(e: AuditEvent, lk: Lookups): string {
       const kind = log?.kind ?? /^(\w+):/.exec(e.detail)?.[1] ?? '';
       const n = log?.rows ?? Number(/:\s*(\d+) rows/.exec(e.detail)?.[1] ?? NaN);
       const [file, unit] = FILE_KIND[kind] ?? ['data', 'row'];
-      return Number.isFinite(n) ? `A ${file} file arrived: ${plural(n, unit)}.` : `A ${file} file arrived.`;
+      const a = /^[aeiou]/.test(file) ? 'An' : 'A';
+      return Number.isFinite(n) ? `${a} ${file} file arrived: ${plural(n, unit)}.` : `${a} ${file} file arrived.`;
     }
     case 'set_clock':
       return e.detail === 'paused' ? 'The day clock was paused.' : 'The day clock started running.';

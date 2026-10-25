@@ -2,6 +2,7 @@ import { CARRIER_NAME } from './carrier';
 import { Link } from './router';
 import { ActivityScreen, Footer, Header, HoldCards, LearnedScreen, PageTitle, TodayTiles, type LedgerRows } from './Screens';
 import { CaseScreen } from './CaseScreen';
+import { ConnectionsScreen } from './ConnectionsScreen';
 import { PaymentsScreen } from './PaymentsScreen';
 import { UploadScreen } from './UploadScreen';
 import { VendorsScreen } from './VendorsScreen';
@@ -115,15 +116,6 @@ function TodayPage({ rows, now, connected }: { rows: LedgerRows; now: Date; conn
   );
 }
 
-function NotBuilt({ title }: { title: string }) {
-  return (
-    <>
-      <PageTitle title={title} />
-      <p className="cv-empty">This page is not built yet.</p>
-    </>
-  );
-}
-
 function Missing() {
   return (
     <>
@@ -162,7 +154,7 @@ function Page({ route, rows, now, connected }: { route: Route; rows: LedgerRows;
     case 'vendors':
       return <VendorsScreen rows={rows} />;
     case 'connections':
-      return <NotBuilt title="Connections" />;
+      return <ConnectionsScreen rows={rows} now={now} />;
     default:
       return <Missing />;
   }
