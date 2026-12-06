@@ -1,6 +1,6 @@
 # Results
 
-Run date: 2026-10-24T19:05:22+00:00. Rerun: `scripts/full_run.sh` (fresh publish, fixtures, worker in replay, 92 days, scripted controller pass, then this file).
+Run date: 2026-10-24T19:19:57+00:00. Rerun: `scripts/full_run.sh` (fresh publish, fixtures, worker in replay, 92 days, scripted controller pass, then this file).
 
 | Metric | Result | Target |
 | --- | --- | --- |
@@ -19,12 +19,12 @@ The six decoys are legitimate unit swaps recorded in the dispatcher's swap log. 
 
 | Decoy | Raised | Question asked | Answers | Rule | Backtest n | Confirmed exceptions covered | Cleared |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1421 | True | True | 1 | 1 | 1 | 0 | True |
-| 2044 | True | True | 1 | 2 | 1 | 0 | True |
-| 2231 | True | True | 1 | 3 | 1 | 0 | True |
-| 3955 | True | True | 1 | 4 | 1 | 0 | True |
-| 5428 | True | True | 1 | 5 | 1 | 0 | True |
-| 5986 | True | True | 1 | 6 | 1 | 0 | True |
+| 1421 | True | True | 1 | 12 | 1 | 0 | True |
+| 2044 | True | True | 1 | 11 | 1 | 0 | True |
+| 2231 | True | True | 1 | 10 | 1 | 0 | True |
+| 3955 | True | True | 1 | 9 | 1 | 0 | True |
+| 5428 | True | True | 1 | 8 | 1 | 0 | True |
+| 5986 | True | True | 1 | 7 | 1 | 0 | True |
 
 ## History
 

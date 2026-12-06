@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-10-24T19:05:22+00:00",
+  "asOf": "2026-10-24T19:19:57+00:00",
   "autoPaid": {
     "cents": 108363052,
     "count": 7886
@@ -945,7 +945,7 @@
       "draftTasks": 1,
       "questions": 1,
       "raised": true,
-      "ruleId": 1,
+      "ruleId": 12,
       "status": "cleared_by_rule",
       "txnRef": "1421"
     },
@@ -981,7 +981,7 @@
       "draftTasks": 1,
       "questions": 1,
       "raised": true,
-      "ruleId": 2,
+      "ruleId": 11,
       "status": "cleared_by_rule",
       "txnRef": "2044"
     },
@@ -1017,7 +1017,7 @@
       "draftTasks": 1,
       "questions": 1,
       "raised": true,
-      "ruleId": 3,
+      "ruleId": 10,
       "status": "cleared_by_rule",
       "txnRef": "2231"
     },
@@ -1053,7 +1053,7 @@
       "draftTasks": 1,
       "questions": 1,
       "raised": true,
-      "ruleId": 4,
+      "ruleId": 9,
       "status": "cleared_by_rule",
       "txnRef": "3955"
     },
@@ -1089,7 +1089,7 @@
       "draftTasks": 1,
       "questions": 1,
       "raised": true,
-      "ruleId": 5,
+      "ruleId": 8,
       "status": "cleared_by_rule",
       "txnRef": "5428"
     },
@@ -1125,7 +1125,7 @@
       "draftTasks": 1,
       "questions": 1,
       "raised": true,
-      "ruleId": 6,
+      "ruleId": 7,
       "status": "cleared_by_rule",
       "txnRef": "5986"
     }
@@ -1156,9 +1156,9 @@
   "plantedExceptions": 58,
   "refusals": {
     "byRole": {
-      "agent": 1
+      "agent": 2
     },
-    "count": 1
+    "count": 2
   },
   "rules": {
     "expired": 6
